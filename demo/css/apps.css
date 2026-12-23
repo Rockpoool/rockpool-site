@@ -37,3 +37,5 @@
 .app-paint .item .ibtn { opacity: 1; } .app-focus .focus { gap: 13px; padding: 14px; } .app-focus .jar { width: 180px; height: 180px; }
 .hours { flex: none; } .finder label input[type=text] { border: 0; background: none; padding: 4px 0; }
 .app-focus .focus { padding: 12px 6px; } .app-focus .focus input[type=range] { width: 90px; }
+.card .grow p { overflow: hidden; text-overflow: ellipsis; } .card b { display: block; overflow: hidden; text-overflow: ellipsis; } .card-b { gap: 2px; flex: none; } .card-b .btn { margin-left: 6px; } .card-b .ibtn { color: var(--ink2); } .card-b .ibtn[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.site-pic { width: 64px; flex: none; }

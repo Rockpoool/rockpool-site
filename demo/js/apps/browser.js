@@ -1,13 +1,13 @@
 import { h, ibtn, icon, input, toast } from '../core/ui.js';
-import { settings, saveSettings } from '../core/db.js';
+import { settings } from '../core/db.js';
 import { toUrl, searchUrl, ENGINES } from '../core/shell.js';
 import { frame, hint } from './webapp.js';
 import { popup, newTab } from '../core/ext.js';
-import { uid } from '../core/fs.js';
+import { addSite, siteName } from '../core/sites.js';
 export default function (ctx) {
   let tabs = [], cur; const strip = h('div', { class: 'tabstrip' }), view = h('div', { class: 'views' }), addr = input({ class: 'grow', placeholder: 'Search or type an address', onkeydown: e => { if (e.key === 'Enter') go(addr.value); }, onfocus: () => addr.select() });
   const url = () => cur?.stack[cur.at];
-  ctx.root.append(strip, h('div', { class: 'bar' }, ibtn('arrow-left', 'Back', () => step(-1)), ibtn('arrow-right', 'Forward', () => step(1)), ibtn('rotate-cw', 'Reload', () => load()), addr, ibtn('star', 'Add to Shelf', () => { const u = url(); if (!u) return; const n = new URL(u).hostname.replace(/^www\./, ''); saveSettings({ webapps: [...settings.webapps, { id: 'web-' + uid(), url: u, name: n, color: '#1b5f7d' }] }); toast(`Added ${n} to your apps`); }), ibtn('app-window', 'Open in its own window', () => url() && popup(url())), ibtn('external-link', 'Open in a Chrome tab', () => url() && newTab(url()))), view);
+  ctx.root.append(strip, h('div', { class: 'bar' }, ibtn('arrow-left', 'Back', () => step(-1)), ibtn('arrow-right', 'Forward', () => step(1)), ibtn('rotate-cw', 'Reload', () => load()), addr, ibtn('star', 'Add to your apps', () => { const u = url(); if (!u) return; addSite({ url: u }); toast(`Added ${siteName(u)} to your desktop and dock`); }), ibtn('app-window', 'Open in its own window', () => url() && popup(url())), ibtn('external-link', 'Open in a Chrome tab', () => url() && newTab(url()))), view);
   const save = () => ctx.remember({ urls: tabs.map(t => t.stack[t.at]).filter(Boolean) });
   function step(d) { if (cur.stack[cur.at + d] !== undefined) { cur.at += d; load(); } }
   function go(t) { if (!t.trim()) return; const u = toUrl(t), next = u || searchUrl(t.trim()); if (!u && !settings.embed) return newTab(next); cur.stack.splice(cur.at + 1, 99, next); cur.at++; load(); }

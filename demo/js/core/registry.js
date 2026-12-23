@@ -48,8 +48,10 @@ export const APPS = [
   A('pdf', 'PDF Viewer', 'file-text', 'coral', 'System', [820, 640], 'Reads PDF files', { hiddenApp: 1, multi: 1 })
 ];
 export const CATS = ['System', 'Web', 'Work', 'Tools', 'Create', 'Play'];
-const asApp = w => ({ id: w.id, name: w.name, icon: 'globe', letter: w.name.trim()[0]?.toUpperCase(), color: w.color, cat: 'My sites', w: 1000, h: 660, desc: new URL(w.url).hostname, web: w, load: () => import('../apps/webapp.js') });
+const asApp = w => ({ id: w.id, name: w.name, icon: 'globe', letter: w.name.trim()[0]?.toUpperCase(), color: w.color, cat: 'My sites', w: 1000, h: 660, desc: new URL(w.url).hostname, web: w, img: w.icon, load: () => import('../apps/webapp.js') });
 export const find = id => APPS.find(a => a.id === id) || (w => w && asApp(w))(settings.webapps.find(w => w.id === id));
 export const installed = () => [...APPS.filter(a => !a.hiddenApp && !settings.hidden.includes(a.id)), ...settings.webapps.map(asApp)];
 export const COLORS = Object.values(C);
+export const onDesk = id => settings.deskApps.includes(id);
+export function setOnDesk(id, on) { saveSettings({ deskApps: on ? [...settings.deskApps.filter(p => p !== id), id] : settings.deskApps.filter(p => p !== id) }); }
 export function setPinned(id, on) { saveSettings({ pins: on ? [...settings.pins.filter(p => p !== id), id] : settings.pins.filter(p => p !== id) }); }

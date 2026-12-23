@@ -110,7 +110,12 @@ export const winMenu = w => [
 
 export function glyph(app, size = 44) {
   const shape = [...app.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5;
-  return h('span', { class: 'glyph g' + shape, style: { '--c': app.color, '--s': size + 'px' } }, app.letter ? h('b', {}, app.letter) : icon(app.icon, size * .54));
+  const letter = () => h('b', {}, app.letter);
+  if (app.img) {
+    const el = h('span', { class: 'glyph pic g' + shape, style: { '--c': app.color, '--s': size + 'px' } });
+    el.append(h('img', { referrerPolicy: 'no-referrer', alt: '', draggable: false, src: app.img, onerror: () => { el.classList.remove('pic'); el.replaceChildren(letter()); } })); return el;
+  }
+  return h('span', { class: 'glyph g' + shape, style: { '--c': app.color, '--s': size + 'px' } }, app.letter ? letter() : icon(app.icon, size * .54));
 }
 
 const ghost = h('div', { class: 'ghost', hidden: true }); holder.after(ghost);

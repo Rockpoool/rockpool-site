@@ -2,7 +2,7 @@ import { h, icon, ibtn, menu, toast, prompt, clamp, upload, pad, empty, btn, seg
 import { bus, emit, settings, saveSettings, get, set } from './db.js';
 import * as fs from './fs.js';
 import * as wm from './wm.js';
-import { APPS, installed, find, setPinned, CATS } from './registry.js';
+import { APPS, installed, find, setPinned, onDesk, setOnDesk, CATS } from './registry.js';
 import { evaluate, nice } from './expr.js';
 
 const dock = document.getElementById('dock'), desk = document.getElementById('desk'), layer = document.getElementById('layer');
@@ -51,6 +51,7 @@ function drawDock() {
 export const appMenu = (app, ws = wm.wins.filter(w => w.app.id === app.id)) => [
   { label: ws.length && !app.multi ? 'Show' : ws.length ? 'New window' : 'Open', icon: 'app-window', run: () => wm.launch(app.id) },
   settings.pins.includes(app.id) ? { label: 'Unpin from dock', icon: 'pin-off', run: () => setPinned(app.id, false) } : { label: 'Pin to dock', icon: 'pin', run: () => setPinned(app.id, true) },
+  onDesk(app.id) ? { label: 'Take off the desktop', icon: 'monitor', run: () => setOnDesk(app.id, false) } : { label: 'Add to desktop', icon: 'monitor', run: () => setOnDesk(app.id, true) },
   !app.core && !app.web && { label: 'Remove from Rockpool', icon: 'eye-off', run: () => { saveSettings({ hidden: [...settings.hidden, app.id] }); toast(`Removed ${app.name}`, { action: 'Undo', run: () => saveSettings({ hidden: settings.hidden.filter(x => x !== app.id) }) }); } },
   ws.length && '-', ws.length && { label: ws.length > 1 ? 'Close all' : 'Close', icon: 'x', danger: true, run: async () => { for (const w of [...ws]) await wm.close(w); } }];
 function tick() {
@@ -158,8 +159,15 @@ async function drawDesk() {
   const nodes = await fs.list('desktop'), notes = (await get('notes', [])).filter(n => n.pinned);
   selected = new Set([...selected].filter(id => nodes.some(n => n.id === id)));
   const o = { selected, open: openNode, pick(n, add) { if (!add) selected.clear(); selected.has(n.id) ? selected.delete(n.id) : selected.add(n.id); desk.querySelectorAll('.node').forEach(t => t.classList.toggle('sel', selected.has(t.dataset.id))); } };
-  desk.replaceChildren(h('div', { class: 'desk-icons' }, nodes.map(n => nodeTile(n, o))), ...notes.map((n, i) => sticky(n, i)));
+  const apps = settings.deskApps.map(find).filter(a => a && !settings.hidden.includes(a.id));
+  desk.replaceChildren(h('div', { class: 'desk-icons' }, apps.map(appTile), nodes.map(n => nodeTile(n, o))), ...notes.map((n, i) => sticky(n, i)));
 }
+// Apps on the desktop behave like files: click to select, double-click or Enter to open.
+const appTile = app => h('button', { class: 'node app-tile', title: app.name, draggable: true, 'data-id': 'app:' + app.id,
+  onclick: e => { selected.clear(); desk.querySelectorAll('.node').forEach(t => t.classList.toggle('sel', t === e.currentTarget)); }, ondblclick: () => wm.launch(app.id),
+  onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); wm.launch(app.id); } if (e.key === 'Delete') { setOnDesk(app.id, false); toast(`Took ${app.name} off the desktop`, { action: 'Undo', run: () => setOnDesk(app.id, true) }); } },
+  oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); menu(e.clientX, e.clientY, appMenu(app)); },
+  ondragstart: e => e.dataTransfer.setData('rp/app', app.id) }, wm.glyph(app, 46), h('span', { class: 'node-name' }, app.name));
 function sticky(n, i) {
   const pos = n.pos || { x: innerWidth - 250 - (i % 3) * 226, y: 28 + (i / 3 | 0) * 210 };
   const save = async patch => { const all = await get('notes', []), m = all.find(x => x.id === n.id); if (m) { Object.assign(m, patch); await set('notes', all); } };
@@ -195,6 +203,13 @@ export function start() {
   desk.addEventListener('click', e => { if (!e.target.closest('.node')) { selected.clear(); desk.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); } });
   desk.addEventListener('dblclick', e => { if (e.target === desk || e.target.className === 'desk-icons') finder(); });
   desk.addEventListener('contextmenu', e => { if (e.target.closest('.sticky')) return; e.preventDefault(); menu(e.clientX, e.clientY, [...newMenu('desktop'), '-', { label: 'Show or hide windows', icon: 'layers', key: 'Alt D', run: wm.showDesktop }, { label: 'Change wallpaper', icon: 'image', run: () => wm.launch('settings', { page: 'look' }) }]); });
+  const isApp = e => e.dataTransfer.types.includes('rp/app');
+  desk.addEventListener('dragover', e => { if (isApp(e)) e.preventDefault(); });
+  desk.addEventListener('drop', e => { const id = isApp(e) && e.dataTransfer.getData('rp/app'); if (id && find(id) && !onDesk(id)) { e.preventDefault(); setOnDesk(id, true); } });
+  // Dropping on an app in the dock reorders; dropping anywhere else on it adds to the end.
+  dock.addEventListener('dragover', e => { if (isApp(e)) e.preventDefault(); });
+  dock.addEventListener('drop', e => { const id = !e.defaultPrevented && isApp(e) && e.dataTransfer.getData('rp/app'); if (id && find(id)) { e.preventDefault(); setPinned(id, true); } });
+  bus.addEventListener('settings', e => { const p = e.detail || {}; if (!Object.keys(p).length || p.deskApps || p.webapps || p.hidden) drawDesk(); });
   bus.addEventListener('wins', drawDock); bus.addEventListener('fs', drawDesk); bus.addEventListener('kv', e => { if (e.detail.key === 'notes') drawDesk(); });
   bus.addEventListener('settings', () => { const d = document.documentElement; d.dataset.theme = settings.theme === 'dark' || settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; d.dataset.dock = settings.dock; d.toggleAttribute('data-autohide', settings.autohide); d.style.setProperty('--accent', settings.accent); drawDock(); requestAnimationFrame(wm.refresh); });
   drawDock(); drawDesk(); setInterval(tick, 5000);

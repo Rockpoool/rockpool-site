@@ -88,3 +88,5 @@ input:not([type=checkbox], [type=range], [type=color], [type=radio]), select, te
 [data-dock=left] #dock-edge { left: 0; top: 0; bottom: 0; width: 3px; } [data-dock=right] #dock-edge { right: 0; top: 0; bottom: 0; width: 3px; } [data-dock=bottom] #dock-edge { left: 0; right: 0; bottom: 0; height: 3px; }
 [data-autohide] #dock { transition: transform .18s ease-out; }
 [data-autohide][data-dock=left] #dock:not(.show) { transform: translateX(-130%); } [data-autohide][data-dock=right] #dock:not(.show) { transform: translateX(130%); } [data-autohide][data-dock=bottom] #dock:not(.show) { transform: translate(-50%, 170%); }
+/* Websites wear their own icon on a white pebble */
+.glyph.pic { background: #fff; box-shadow: inset 0 0 0 1px #04202a1f; overflow: hidden; } .glyph.pic img { width: 62%; height: 62%; object-fit: contain; display: block; }
