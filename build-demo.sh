@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuilds demo/ from the extension's code: ./build-demo.sh path/to/betterbrowos
+# Rebuilds demo/ from the extension's code: ./build-demo.sh path/to/rockpool
 set -e; cd "$(dirname "$0")"; S=${1:?path to the extension}
 rm -rf demo; mkdir demo; cp -r "$S"/{js,css,fonts,icons,licenses,index.html,sandbox.html,sandbox.js} demo/; cp demo-boot.js demo/boot.js
 python3 - <<'P'
