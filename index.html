@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rockpool</title>
-<meta name="claude:search" content="Website for Rockpool, a browser extension that turns the new tab page into a desktop with windows, files and 42 apps. Visitors try a small demo with seven of the apps, see screenshots and the full app list, and download it. Sunset sky at the top that sinks into deep teal water as you scroll. Landing page, product page, download page.">
+<meta name="claude:search" content="Website for Rockpool, a browser extension that turns the new tab page into a desktop with windows, files and apps that you can add. Visitors try a small demo with seven of the apps, see screenshots and the full app list, and download it. Sunset sky at the top that sinks into deep teal water as you scroll. Landing page, product page, download page.">
 <meta name="description" content="Rockpool turns every new tab into a desktop with windows, files, four desktops and 42 apps. Try the demo in the page, then download it.">
 <link rel="icon" href="img/icon.png">
 <style>
@@ -134,10 +134,10 @@ code{background:#ffffff1f;border-radius:6px;padding:2px 7px;font-size:.92em;over
   <h2>Install it in Chrome today</h2>
   <p style="margin-top:16px">Until the store listings are ready, you add it by hand. It takes four steps on a computer.</p>
   <ol>
-    <li><h3>Download and unzip</h3><p>Put the folder somewhere permanent. Chrome runs Rockpool from there.</p></li>
-    <li><h3>Open your extensions</h3><p>Paste <code>chrome://extensions</code> into the address bar. <button class="copy" id="copy">Copy it</button></p></li>
+    <li><h3>Download and unzip</h3><p>Put the folder somewhere permanent. Chrome or Edge runs Rockpool from there.</p></li>
+    <li><h3>Open your extensions</h3><p>Paste <code>chrome://extensions</code> or <code>edge://extensions</code> into the address bar. <button class="copy" id="copy">Copy it</button></p></li>
     <li><h3>Turn on Developer mode</h3><p>The switch is at the top right of that page.</p></li>
-    <li><h3>Press Load unpacked</h3><p>Choose the folder with <code>manifest.json</code> in it, then open a new tab. If Chrome asks, choose Keep it.</p></li>
+    <li><h3>Press Load unpacked</h3><p>Choose the folder with <code>manifest.json</code> in it, then open a new tab. If Chrome or Edge asks, choose Keep it.</p></li>
   </ol>
 </section>
 </main>
@@ -172,7 +172,7 @@ if (matchMedia('(min-width: 640px)').matches) {
   addEventListener('message', e => {
     if (e.source !== frame.contentWindow || e.data?.rockpool !== 'ready') return;
     box.classList.add('live'); note.textContent = 'Demo: 7 of the 42 apps. Click around.';
-    document.getElementById('apphint').textContent = 'Pick a filled-in one to try it in the demo above. You get all 42 when you download Rockpool.';
+    document.getElementById('apphint').textContent = 'Pick a filled-in one to try it in the demo above. You get all apps when you download Rockpool.';
     apps.forEach(b => { b.disabled = false; });
   });
   apps.forEach(b => b.addEventListener('click', () => { frame.contentWindow.postMessage({ open: b.dataset.open }, '*'); box.scrollIntoView({ block: 'center' }); }));
