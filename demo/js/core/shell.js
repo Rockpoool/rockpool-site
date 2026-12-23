@@ -12,7 +12,7 @@ export const time = (d = new Date(), o = {}) => d.toLocaleTimeString('en-GB', { 
 export async function openNode(n) {
   if (n.type === 'dir') return wm.launch('files', { at: n.id });
   const app = fs.appFor(n);
-  if (!app) { const { saveToDisk } = await import('./ui.js'); return toast(`No app here opens ${fs.ext(n.name) ? '.' + fs.ext(n.name) : 'this'} files.`, { action: 'Save to computer', run: () => saveToDisk(n.blob, n.name) }); }
+  if (!app) { const { saveToDisk } = await import('./ui.js'); return toast(fs.ext(n.name) ? `No app here opens .${fs.ext(n.name)} files.` : 'No app here opens this kind of file.', { action: 'Save to computer', run: () => saveToDisk(n.blob, n.name) }); }
   return wm.launch(app, { file: n.id }, { fresh: ['music'].includes(app) ? false : true });
 }
 export async function importFiles(files, parent) {

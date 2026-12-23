@@ -3,7 +3,7 @@ import { settings, saveSettings, bus } from '../core/db.js';
 import { APPS, CATS, installed, COLORS, onDesk, setOnDesk, setPinned } from '../core/registry.js';
 import { glyph, wins, close } from '../core/wm.js';
 import { appMenu, toUrl } from '../core/shell.js';
-import { addSite, editSite, removeSite, findIcon, askSite, canRead } from '../core/sites.js';
+import { addSite, editSite, removeSite, findIcon, fromGoogle, askSite, canRead } from '../core/sites.js';
 
 export default function (ctx) {
   const q = input({ type: 'search', placeholder: 'Search apps', class: 'grow', oninput: draw }), out = h('div', { class: 'main pad' });
@@ -13,11 +13,12 @@ export default function (ctx) {
     let color = old?.color || COLORS[settings.webapps.length % COLORS.length], icon = old?.icon || null, ownIcon = !!old?.ownIcon, desk = true, dock = true, turn = 0;
     const url = input({ value: old?.url || '', placeholder: 'example.com', required: true, oninput: () => { look(); show(); } }), name = input({ value: old?.name || '', placeholder: 'Shown under its icon', oninput: () => show() });
     const pic = h('div', { class: 'site-pic' }), note = h('small', { class: 'dim' }), sw = h('div', { class: 'row' });
+    const source = i => fromGoogle(i) ? 'Using the icon Google has for this site' : 'Using the site’s own icon';
     const label = () => name.value.trim() || url.value.replace(/^https?:\/\/(www\.)?/, '') || '?';
     const show = () => { pic.replaceChildren(glyph({ id: old?.id || 'web', color, img: icon, letter: label()[0].toUpperCase() }, 60)); own.hidden = !ownIcon; dig.hidden = true; };
     const own = btn('Use the site’s icon', () => { ownIcon = false; icon = null; show(); look(); }, { kind: 'plain' });
-    const dig = btn('Look on the site', async () => { const u = toUrl(url.value), my = ++turn; try { const found = u && await askSite(u); if (my !== turn) return; icon = found || null; show(); note.textContent = found ? 'Using the site’s own icon' : 'Still no icon. Choose a picture instead.'; } catch (e) { toast(e.message); } }, { icon: 'search', title: 'Chrome asks for access to this one site, just to read its icon' });
-    const look = debounce(async () => { if (ownIcon) return; const u = toUrl(url.value), my = ++turn; icon = null; show(); if (!u) return note.textContent = ''; note.textContent = 'Looking for its icon'; const found = await findIcon(u); if (my !== turn || ownIcon) return; icon = found; note.textContent = found ? 'Using the site’s own icon' : 'No icon found, so it gets a letter'; show(); dig.hidden = !!found || !globalThis.chrome?.permissions || await canRead(u); }, 500);
+    const dig = btn('Look on the site', async () => { const u = toUrl(url.value), my = ++turn; try { const found = u && await askSite(u); if (my !== turn) return; icon = found || null; show(); note.textContent = found ? source(found) : 'Still no icon. Choose a picture instead.'; } catch (e) { toast(e.message); } }, { icon: 'search', title: 'Chrome asks for access to this one site, just to read its icon' });
+    const look = debounce(async () => { if (ownIcon) return; const u = toUrl(url.value), my = ++turn; icon = null; show(); if (!u) return note.textContent = ''; note.textContent = 'Looking for its icon'; const found = await findIcon(u, () => my === turn); if (my !== turn || ownIcon) return; icon = found; note.textContent = found ? source(found) : 'No icon found, so it gets a letter'; show(); dig.hidden = !!found || !globalThis.chrome?.permissions || await canRead(u); }, 800);
     const pick = btn('Choose a picture', async () => { const [f] = await upload('image/*', false); if (!f) return; const src = URL.createObjectURL(f); try { const i = await loadImage(src), c = h('canvas', { width: 128, height: 128 }), k = Math.min(128 / (i.naturalWidth || 128), 128 / (i.naturalHeight || 128)), w = (i.naturalWidth || 128) * k, t = (i.naturalHeight || 128) * k; c.getContext('2d').drawImage(i, (128 - w) / 2, (128 - t) / 2, w, t); icon = c.toDataURL('image/webp', .9); ownIcon = true; turn++; note.textContent = 'Using your picture'; show(); } catch (e) { toast(e.message); } finally { URL.revokeObjectURL(src); } }, { icon: 'image' });
     const ds = () => sw.replaceChildren(...COLORS.map(c => h('button', { type: 'button', class: 'sw' + (c === color ? ' on' : ''), 'aria-label': 'Colour ' + c, style: { background: c }, onclick: () => { color = c; ds(); show(); } }))); ds(); show();
     const ok = await dialog(old ? 'Edit website' : 'Add a website', h('div', { class: 'stack' }, field('Address', url), field('Name', name), h('div', { class: 'row' }, pic, h('div', { class: 'grow' }, h('div', { class: 'row wrap' }, dig, pick, own), note)), h('div', { class: 'field' }, h('span', {}, 'Colour, if it has no icon'), sw),

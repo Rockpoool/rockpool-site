@@ -5,9 +5,9 @@ import { uid } from './fs.js';
 import { COLORS } from './registry.js';
 
 // Resolves with the address if it really is a picture, or null.
-const probe = src => new Promise(ok => {
+const probe = (src, min = 2) => new Promise(ok => {
   const i = new Image(), t = setTimeout(() => ok(null), 7000), done = v => { clearTimeout(t); ok(v); };
-  i.referrerPolicy = 'no-referrer'; i.onload = () => done(i.naturalWidth === 1 ? null : src); i.onerror = () => done(null); i.src = src;
+  i.referrerPolicy = 'no-referrer'; i.onload = () => done(i.naturalWidth && i.naturalWidth < min ? null : src); i.onerror = () => done(null); i.src = src;
 });
 const pattern = url => { const host = new URL(url).hostname.replace(/^www\./, ''); return { origins: [`*://${/^[\d.]+$|:/.test(host) ? '' : '*.'}${host}/*`] }; };
 export const canRead = url => has(pattern(url)).catch(() => false);
@@ -26,16 +26,24 @@ async function declared(url) {
     return [...doc.querySelectorAll('link[rel~="icon" i][href], link[rel="apple-touch-icon" i][href]')].sort((a, b) => size(b) - size(a)).slice(0, 4).map(l => new URL(l.getAttribute('href'), r.url).href).filter(u => /^(https?|data):/.test(u));
   } catch { return []; }
 }
-// Asks the site directly, so no icon service learns which sites you save.
-export async function findIcon(url) {
+// Backup only: Google's icon service, told the site's name and nothing else. Its "don't know" globe is
+// always 16 pixels, so anything that small is ignored. Private addresses are never sent.
+const isPrivate = host => !host.includes('.') || /^[\d.]+$|:|\.(local|localhost|internal|lan|home|test|arpa)$/i.test(host);
+export const fromGoogle = icon => !!icon?.startsWith('https://www.google.com/s2/favicons');
+async function googleIcon(url) {
+  const host = new URL(url).hostname;
+  return settings.googleIcons && !isPrivate(host) ? probe('https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(host), 17) : null;
+}
+// Asks the site itself first. `wanted` lets a caller stop before the backup if the address has changed.
+export async function findIcon(url, wanted = () => true) {
   const { origin } = new URL(url), tries = [...await declared(url), origin + '/apple-touch-icon.png', origin + '/favicon.ico', origin + '/favicon.svg', origin + '/favicon.png'];
-  return (await Promise.all(tries.map(probe))).find(Boolean) || null;
+  return (await Promise.all(tries.map(t => probe(t)))).find(Boolean) || (wanted() ? await googleIcon(url) : null);
 }
 const patch = (id, p) => saveSettings({ webapps: settings.webapps.map(w => w.id === id ? { ...w, ...p } : w) });
 export async function refreshIcon(id) {
   const w = settings.webapps.find(w => w.id === id); if (!w) return null;
   const icon = await findIcon(w.url), now = settings.webapps.find(x => x.id === id);
-  if (now?.url === w.url && !now.ownIcon) patch(id, { icon });
+  if (now?.url === w.url && !now.ownIcon) patch(id, { icon, looked: 2 });
   return icon;
 }
 export const siteName = url => new URL(url).hostname.replace(/^www\./, '').split('.')[0].replace(/^./, c => c.toUpperCase());
@@ -54,5 +62,5 @@ export function editSite(id, { url, name, color, icon, ownIcon }) {
 export function removeSite(id) {
   saveSettings({ webapps: settings.webapps.filter(w => w.id !== id), pins: settings.pins.filter(p => p !== id), deskApps: settings.deskApps.filter(p => p !== id) });
 }
-// Sites added before icons existed get theirs once.
-export async function fillIcons() { for (const w of settings.webapps) if (w.icon === undefined && !w.ownIcon) await refreshIcon(w.id); }
+// Sites still showing a letter get one more look, once, after an update or when the backup is turned on.
+export async function fillIcons(again) { for (const w of settings.webapps) if (!w.icon && !w.ownIcon && (again || w.looked !== 2)) await refreshIcon(w.id); }
