@@ -55,7 +55,7 @@ export async function close(w, force) {
 
 export async function launch(id, args = {}, o = {}) {
   const app = find(id);
-  if (!app) return toast('That app isn’t installed.');
+  if (!app) return toast('That comes with the full version of Rockpool.');
   if (!app.multi && !o.fresh) { const e = wins.find(w => w.app.id === id); if (e) { focus(e); if (Object.keys(args).length) e.api?.reopen?.(args); return e; } }
   const a = area(), n = wins.length % 7;
   const W = Math.min(app.w, a.w - 24), H = Math.min(app.h, a.h - 24);

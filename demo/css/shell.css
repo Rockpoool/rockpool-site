@@ -14,8 +14,7 @@ kbd { font: 500 11px var(--ui); background: var(--bg3); border-radius: 5px; padd
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink2) 50%, transparent) transparent; }
 #wall { position: fixed; inset: 0; width: 100%; height: 100%; }
 #desk { position: fixed; inset: 0; } #desk.drop::after { content: ''; position: absolute; inset: 8px; border: 2px dashed #fff; border-radius: 16px; pointer-events: none; }
-.desk-icons { position: absolute; inset: 16px; display: flex; flex-flow: column wrap; align-content: flex-start; gap: 6px; }
-[data-dock=left] .desk-icons { left: 92px; } [data-dock=right] .desk-icons { right: 92px; } [data-dock=bottom] .desk-icons { bottom: 92px; }
+.desk-icons { position: absolute; inset: 0; } .desk-icons .node { position: absolute; } #desk .on-clock .node-name { background: #0b2a33c7; border-radius: 6px; padding: 1px 6px; text-shadow: none; }
 
 /* Dock */
 #dock { position: fixed; z-index: 5000; display: flex; align-items: center; gap: 8px; background: var(--dockbg); color: #e6f3f0; box-shadow: var(--shadow); backdrop-filter: blur(14px) saturate(1.3); }

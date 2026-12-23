@@ -46,7 +46,7 @@ export const APPS = [
   A('eel', 'Eel', 'worm', 'moss', 'Play', [600, 580], 'Eat, grow, and mind the drifting rocks'),
   A('reversi', 'Reversi', 'circle-dot', 'rust', 'Play', [620, 540], 'Flip the board against the computer'),
   A('pdf', 'PDF Viewer', 'file-text', 'coral', 'System', [820, 640], 'Reads PDF files', { hiddenApp: 1, multi: 1 })
-];
+].filter(a => rpDemo.apps.includes(a.id));
 export const CATS = ['System', 'Web', 'Work', 'Tools', 'Create', 'Play'];
 const asApp = w => ({ id: w.id, name: w.name, icon: 'globe', letter: w.name.trim()[0]?.toUpperCase(), color: w.color, cat: 'My sites', w: 1000, h: 660, desc: new URL(w.url).hostname, web: w, img: w.icon, load: () => import('../apps/webapp.js') });
 export const find = id => APPS.find(a => a.id === id) || (w => w && asApp(w))(settings.webapps.find(w => w.id === id));

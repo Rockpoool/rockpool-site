@@ -3,6 +3,7 @@ import * as wm from './core/wm.js';
 import * as shell from './core/shell.js';
 import * as wall from './core/wallpaper.js';
 import { fillIcons } from './core/sites.js';
+import { check } from './core/updates.js';
 import { settings, set, saveSettings } from './core/db.js';
 
 wall.setCovered(() => wm.wins.some(w => w.snap === 'max' && !w.min && w.desk === wm.state.desk));
@@ -33,3 +34,4 @@ await wm.restore();
 await rpDemo.seed({ wm, fs, set, first });
 globalThis.rockpool = { wm, fs, shell, settings, saveSettings };
 document.documentElement.dataset.ready = '1';
+if (!first) check();

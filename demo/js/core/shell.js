@@ -16,8 +16,10 @@ export async function openNode(n) {
   return wm.launch(app, { file: n.id }, { fresh: ['music'].includes(app) ? false : true });
 }
 export async function importFiles(files, parent) {
-  for (const f of files) await fs.create(parent, f.name, f, f.type || fs.mimeOf(f.name));
+  const made = [];
+  for (const f of files) made.push(await fs.create(parent, f.name, f, f.type || fs.mimeOf(f.name)));
   if (files.length) toast(files.length === 1 ? `Added ${files[0].name}` : `Added ${files.length} files`);
+  return made;
 }
 export async function trashWithUndo(ids) {
   try { for (const id of ids) await fs.trash(id); } catch (e) { return toast(e.message); }
@@ -132,7 +134,7 @@ export function nodeMenu(n, sel = [n.id]) {
   return [{ label: 'Open', icon: 'app-window', run: () => openNode(n) },
     n.type === 'file' && fs.kind(n) !== 'text' && ['doc', 'sheet'].includes(fs.kind(n)) && { label: 'Open in Code', icon: 'code-xml', run: () => wm.launch('code', { file: n.id }, { fresh: true }) },
     fs.kind(n) === 'image' && { label: 'Edit in Paint', icon: 'brush', run: () => wm.launch('paint', { file: n.id }, { fresh: true }) },
-    fs.kind(n) === 'image' && { label: 'Use as wallpaper', icon: 'image', run: async () => { await set('wallpaper', n.blob); saveSettings({ wall: 'photo' }); } },
+    fs.kind(n) === 'image' && { label: 'Use as wallpaper', icon: 'image', run: () => import('./walls.js').then(m => m.addFile(n.blob, n.name)).catch(e => toast(e.message)) },
     n.type === 'file' && { label: 'Save to computer', icon: 'download', run: async () => (await import('./ui.js')).saveToDisk(n.blob, n.name) }, '-',
     { label: 'Rename', icon: 'pencil', disabled: !!fs.PLACES[n.id], run: async () => { const v = await prompt('Rename', n.name, { yes: 'Rename' }); if (v) fs.rename(n.id, v); } },
     { label: 'Duplicate', icon: 'copy', run: () => fs.copy(n.id, n.parent === 'root' ? 'documents' : n.parent) },
@@ -155,12 +157,41 @@ export function dropInto(parent) {
   return { ondragover: e => { if (ok(e)) { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.add('drop'); } }, ondragleave: e => e.currentTarget.classList.remove('drop'),
     ondrop: async e => { if (!ok(e)) return; e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('drop'); const f = [...e.dataTransfer.files], ids = e.dataTransfer.getData('rp/nodes'); if (ids) try { for (const id of JSON.parse(ids)) await fs.move(id, typeof parent === 'function' ? parent() : parent); } catch (x) { toast(x.message); } else await importFiles(f, typeof parent === 'function' ? parent() : parent); } };
 }
+// ---------- Where desktop icons sit ----------
+// Moved icons keep the spot they were given. The rest fill the first free places in columns.
+const TILE = { w: 92, h: 96 }, STEP = { x: 98, y: 102 };
+let grabbed = null; // how far into each dragged icon the pointer was
+const deskArea = () => { const a = wm.area(), d = settings.dock; return settings.autohide ? { x: d === 'left' ? 80 : 0, y: 0, w: innerWidth - (d === 'bottom' ? 0 : 80), h: innerHeight - (d === 'bottom' ? 80 : 0) } : a; };
+function layout(ids) {
+  const a = deskArea(), free = wm.area(), at = {}, taken = [];
+  for (const id of ids) { const p = settings.deskPos[id]; if (p) taken.push(at[id] = { x: clamp(p.x, free.x, free.x + free.w - TILE.w), y: clamp(p.y, 0, free.h - 70) }); }
+  const rows = Math.max(1, Math.floor((a.h - 26) / STEP.y)); let n = 0;
+  for (const id of ids) while (!at[id]) {
+    const p = { x: a.x + 14 + Math.floor(n / rows) * STEP.x, y: 16 + (n % rows) * STEP.y }; n++;
+    if (n > 600 || !taken.some(t => Math.abs(t.x - p.x) < TILE.w - 12 && Math.abs(t.y - p.y) < TILE.h - 14)) at[id] = p;
+  }
+  return at;
+}
+const deskIds = () => [...desk.querySelectorAll('.node')].map(t => t.dataset.id);
+// Saving one move fixes every icon where it is, so the others don't shuffle up to fill the gap.
+function place(moves) {
+  const now = layout(deskIds());
+  for (const [id, p] of Object.entries(moves)) now[id] = { x: Math.round(p.x), y: Math.round(p.y) };
+  saveSettings({ deskPos: now });
+}
+const dropSpots = (ids, e) => Object.fromEntries(ids.map((id, i) => { const g = grabbed?.[id] || { x: TILE.w / 2 - i * 22, y: 30 - i * 22 }; return [id, { x: e.clientX - g.x, y: e.clientY - g.y }]; }));
+function tidy() { const old = settings.deskPos; saveSettings({ deskPos: {} }); toast('Icons tidied', { action: 'Undo', run: () => saveSettings({ deskPos: old }) }); }
+// A label sitting on the big white clock needs its own background to be readable.
+const onClock = p => settings.wall !== 'photo' && (settings.bigClock || settings.showDate) && Math.abs(p.x + TILE.w / 2 - innerWidth / 2) < Math.min(innerWidth * .235, innerHeight * .42) * 1.5 && p.y > innerHeight * .2 && p.y < innerHeight * .68;
+
 async function drawDesk() {
   const nodes = await fs.list('desktop'), notes = (await get('notes', [])).filter(n => n.pinned);
   selected = new Set([...selected].filter(id => nodes.some(n => n.id === id)));
   const o = { selected, open: openNode, pick(n, add) { if (!add) selected.clear(); selected.has(n.id) ? selected.delete(n.id) : selected.add(n.id); desk.querySelectorAll('.node').forEach(t => t.classList.toggle('sel', selected.has(t.dataset.id))); } };
   const apps = settings.deskApps.map(find).filter(a => a && !settings.hidden.includes(a.id));
   desk.replaceChildren(h('div', { class: 'desk-icons' }, apps.map(appTile), nodes.map(n => nodeTile(n, o))), ...notes.map((n, i) => sticky(n, i)));
+  const at = layout(deskIds());
+  for (const t of desk.querySelectorAll('.node')) { const p = at[t.dataset.id]; t.style.left = p.x + 'px'; t.style.top = p.y + 'px'; t.classList.toggle('on-clock', onClock(p)); }
 }
 // Apps on the desktop behave like files: click to select, double-click or Enter to open.
 const appTile = app => h('button', { class: 'node app-tile', title: app.name, draggable: true, 'data-id': 'app:' + app.id,
@@ -199,17 +230,30 @@ function autohide() {
 
 export function start() {
   autohide();
-  Object.entries(dropInto('desktop')).forEach(([k, f]) => desk.addEventListener(k.slice(2), f));
   desk.addEventListener('click', e => { if (!e.target.closest('.node')) { selected.clear(); desk.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); } });
-  desk.addEventListener('dblclick', e => { if (e.target === desk || e.target.className === 'desk-icons') finder(); });
-  desk.addEventListener('contextmenu', e => { if (e.target.closest('.sticky')) return; e.preventDefault(); menu(e.clientX, e.clientY, [...newMenu('desktop'), '-', { label: 'Show or hide windows', icon: 'layers', key: 'Alt D', run: wm.showDesktop }, { label: 'Change wallpaper', icon: 'image', run: () => wm.launch('settings', { page: 'look' }) }]); });
+  desk.addEventListener('dblclick', e => { if (!e.target.closest('.node,.sticky')) finder(); });
+  desk.addEventListener('contextmenu', e => { if (e.target.closest('.sticky')) return; e.preventDefault(); menu(e.clientX, e.clientY, [{ label: 'Show or hide windows', icon: 'layers', key: 'Alt D', run: wm.showDesktop }, { label: 'Tidy up icons', icon: 'layout-grid', disabled: !Object.keys(settings.deskPos).length, run: tidy }, { label: 'Change wallpaper', icon: 'image', run: () => wm.launch('settings', { page: 'look' }) }]); });
   const isApp = e => e.dataTransfer.types.includes('rp/app');
-  desk.addEventListener('dragover', e => { if (isApp(e)) e.preventDefault(); });
-  desk.addEventListener('drop', e => { const id = isApp(e) && e.dataTransfer.getData('rp/app'); if (id && find(id) && !onDesk(id)) { e.preventDefault(); setOnDesk(id, true); } });
+  const has = (e, t) => e.dataTransfer.types.includes(t);
+  desk.addEventListener('dragstart', e => {
+    const t = e.target.closest?.('.node'); if (!t) return;
+    const with_ = has(e, 'rp/nodes') ? JSON.parse(e.dataTransfer.getData('rp/nodes')) : [t.dataset.id];
+    grabbed = {}; for (const el of desk.querySelectorAll('.node')) if (with_.includes(el.dataset.id)) { const r = el.getBoundingClientRect(); grabbed[el.dataset.id] = { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  });
+  document.addEventListener('dragend', () => { grabbed = null; });
+  desk.addEventListener('dragover', e => { if (isApp(e) || has(e, 'rp/nodes') || has(e, 'Files')) { e.preventDefault(); desk.classList.toggle('drop', has(e, 'Files')); } });
+  desk.addEventListener('dragleave', e => { if (!desk.contains(e.relatedTarget)) desk.classList.remove('drop'); });
+  desk.addEventListener('drop', async e => {
+    desk.classList.remove('drop'); const app = e.dataTransfer.getData('rp/app'), nodes = e.dataTransfer.getData('rp/nodes'), files = [...e.dataTransfer.files];
+    if (app && find(app)) { e.preventDefault(); const spot = dropSpots(['app:' + app], e); if (!onDesk(app)) setOnDesk(app, true); place(spot); }
+    else if (nodes) { e.preventDefault(); const ids = JSON.parse(nodes), spots = dropSpots(ids, e); try { for (const id of ids) await fs.move(id, 'desktop'); place(spots); } catch (x) { toast(x.message); } }
+    else if (files.length) { e.preventDefault(); const at = { clientX: e.clientX, clientY: e.clientY }, made = await importFiles(files, 'desktop'); place(dropSpots(made.map(n => n.id), at)); }
+  });
+  addEventListener('resize', () => { clearTimeout(desk.t); desk.t = setTimeout(drawDesk, 120); });
   // Dropping on an app in the dock reorders; dropping anywhere else on it adds to the end.
   dock.addEventListener('dragover', e => { if (isApp(e)) e.preventDefault(); });
   dock.addEventListener('drop', e => { const id = !e.defaultPrevented && isApp(e) && e.dataTransfer.getData('rp/app'); if (id && find(id)) { e.preventDefault(); setPinned(id, true); } });
-  bus.addEventListener('settings', e => { const p = e.detail || {}; if (!Object.keys(p).length || p.deskApps || p.webapps || p.hidden) drawDesk(); });
+  bus.addEventListener('settings', e => { const p = e.detail || {}; if (!Object.keys(p).length || p.deskApps || p.deskPos || p.webapps || p.hidden || 'dock' in p || 'autohide' in p || 'wall' in p || 'bigClock' in p || 'showDate' in p) requestAnimationFrame(drawDesk); });
   bus.addEventListener('wins', drawDock); bus.addEventListener('fs', drawDesk); bus.addEventListener('kv', e => { if (e.detail.key === 'notes') drawDesk(); });
   bus.addEventListener('settings', () => { const d = document.documentElement; d.dataset.theme = settings.theme === 'dark' || settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; d.dataset.dock = settings.dock; d.toggleAttribute('data-autohide', settings.autohide); d.style.setProperty('--accent', settings.accent); drawDock(); requestAnimationFrame(wm.refresh); });
   drawDock(); drawDesk(); setInterval(tick, 5000);
