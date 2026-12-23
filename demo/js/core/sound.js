@@ -1,0 +1,10 @@
+// All sound in Rockpool is synthesised, so there are no audio files to ship.
+export const midi = n => 440 * 2 ** ((n - 69) / 12);
+export function noise(ac, sec = 3, brown) { const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; d[i] = brown ? (l = (l + .02 * w) / 1.02) * 3.5 : w; } return b; }
+export function pluck(ac, out, f, t, o = {}) { const { type = 'triangle', dur = .9, vol = .3, cut = 0 } = o, s = ac.createOscillator(), g = ac.createGain(); s.type = type; s.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur); let n = s; if (cut) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(cut, t); l.frequency.exponentialRampToValueAtTime(cut / 5, t + dur); s.connect(l); n = l; } n.connect(g).connect(out); s.start(t); s.stop(t + dur + .05); return { s, g }; }
+export function hit(ac, out, kind, t, buf, v = 1) {
+  const g = ac.createGain(); g.connect(out);
+  if (kind === 'kick' || kind === 'tom') { const o = ac.createOscillator(), [a, b, d] = kind === 'kick' ? [150, 42, .4] : [210, 90, .32]; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + d * .4); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); o.start(t); o.stop(t + d); return; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = buf; const [ty, fr, d, vv] = { snare: ['highpass', 1300, .2, .55], hat: ['highpass', 7500, .055, .35], open: ['highpass', 6800, .32, .3], clap: ['bandpass', 1500, .2, .85], shaker: ['bandpass', 5200, .09, .4] }[kind]; f.type = ty; f.frequency.value = fr; g.gain.setValueAtTime(vv * v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(f).connect(g); s.start(t, Math.random() * 2); s.stop(t + d + .02);
+  if (kind === 'snare') pluck(ac, out, 185, t, { dur: .12, vol: .35 * v });
+}

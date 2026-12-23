@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rockpool</title>
+<meta name="claude:search" content="Website for Rockpool, a browser extension that turns the new tab page into a desktop with windows, files and 42 apps. Visitors try a live version in the page, see screenshots and the app list, and download it. Sunset sky at the top that sinks into deep teal water as you scroll. Landing page, product page, download page.">
+<meta name="description" content="Rockpool turns every new tab into a desktop with windows, files, four desktops and 42 apps. Try it in the page, then download it.">
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face{font-family:Brico;src:url(fonts/bricolage-grotesque.woff2);font-weight:200 800;font-display:swap}
+@font-face{font-family:Onest;src:url(fonts/onest.woff2);font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--ink:#0c2b35;--foam:#eef8f5;--mist:#b9dbd9;--coral:#c92f54;--sand:#f3dc8f}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;color:var(--foam);background:#0a2c38;font:17px/1.6 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Brico,Onest,sans-serif;line-height:1.05;margin:0;letter-spacing:-.02em;text-wrap:balance}h2{font-size:clamp(32px,4.6vw,50px)}p{margin:0;max-width:62ch}
+a{color:inherit}img{display:block;max-width:100%;height:auto}button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--sand);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(5vw,16px)}
+.get{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 26px;border-radius:17px;background:var(--coral);color:#fff;font-weight:650;font-size:18px;text-decoration:none;box-shadow:inset 0 -4px 0 #0000002e}.get:hover{background:#b32447}
+.soon{display:inline-grid;align-content:center;min-height:54px;padding:4px 17px;border-radius:17px;border:2px dashed currentColor;line-height:1.25;font-weight:600;font-size:15px}.soon small{font-weight:450;font-size:14px}
+.gets{display:flex;flex-wrap:wrap;gap:12px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.sky{position:relative;color:var(--ink);background:linear-gradient(#a9c6dc,#f0d3bb 420px,#f8c79f 760px);isolation:isolate}
+nav{display:flex;align-items:center;gap:26px;padding-block:18px;font-weight:550}nav b{display:flex;align-items:center;gap:10px;font:750 22px Brico,sans-serif;margin-right:auto}nav a{text-decoration:none;min-height:44px;display:flex;align-items:center}nav a:hover{text-decoration:underline}
+.hero{padding-block:clamp(22px,4vw,48px) 30px;display:grid;grid-template-columns:1fr 1fr;gap:20px 40px;align-items:end}
+h1{font-size:clamp(40px,6.2vw,72px);font-weight:780}.hero p{font-size:18px;margin-bottom:20px}
+.sun{position:absolute;z-index:-1;right:9%;top:250px;width:150px;height:150px;border-radius:50%;background:#fff3d6;box-shadow:0 0 0 38px #fff3d638,0 0 0 90px #fff3d621}
+.tab{position:relative;z-index:1;border-radius:18px 18px 14px 14px;background:#12313a;box-shadow:0 34px 60px -22px #04202a;overflow:hidden}
+.strip{display:flex;align-items:center;gap:12px;height:44px;padding:8px 14px 0;color:#cfe5e0;font-size:14px}.strip span{background:#2a5560;padding:0 16px;height:36px;display:flex;align-items:center;gap:9px;border-radius:11px 11px 0 0}.strip em{font-style:normal;margin-left:auto;padding-bottom:6px}
+.stage{position:relative;overflow:hidden;background:#4b9d9f;aspect-ratio:1280/780}.stage img,.stage iframe{position:absolute;inset:0;border:0;transform-origin:0 0}.stage img{width:100%;height:100%;object-fit:cover}.stage iframe{opacity:0}.live .stage iframe{opacity:1}.live .stage img{display:none}
+.sea{position:absolute;z-index:-1;left:0;right:0;bottom:0;height:min(300px,34vw);background:#3a9698}.sea svg{position:absolute;bottom:calc(100% - 1px);width:100%;height:34px;fill:#3a9698}
+@media(max-width:1180px){.hero{grid-template-columns:1fr}}@media(max-width:820px){nav{gap:18px}nav .x{display:none}.sun{top:130px;right:-30px}}
+</style>
+<header class="sky">
+  <div class="wrap">
+    <nav><b><img src="img/icon.png" width="36" height="36" alt="">Rockpool</b><a class="x" href="#apps">Apps</a><a href="#install">Install</a><a class="x" href="https://github.com/treatwashere/betterbrowos">Source code</a></nav>
+    <div class="hero">
+      <h1>Every new tab opens a whole desktop</h1>
+      <div>
+        <p>Rockpool is a browser extension with real windows, your own files, four desktops and 42 apps. No account, and nothing to sign up for.</p>
+        <div class="gets"><a class="get" data-download href="https://github.com/treatwashere/betterbrowos/archive/refs/heads/main.zip"><i data-i="download"></i>Download</a><span class="soon">Chrome Web Store<small>Coming soon</small></span><span class="soon">Edge Add-ons<small>Coming soon</small></span></div>
+      </div>
+    </div>
+    <div class="tab" id="try">
+      <div class="strip"><span><img src="img/icon.png" width="18" height="18" alt="">New tab</span><em id="note">Preview</em></div>
+      <div class="stage"><img src="img/desktop.webp" width="1280" height="780" alt="The Rockpool desktop: a dock on the left, the time standing in the sea, and a window with a pixel-art crab"></div>
+    </div>
+  </div>
+  <div class="sea"><svg viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V18Q150-6 300 16T600 16T900 16T1200 14V34Z"/></svg></div>
+</header>
+
+<style>
+.deep{background:linear-gradient(#3a9698,#1f7480 340px,#145464 1100px,#0d3b4a 2000px,#0a2c38 2700px)}
+.deep section{padding-block:clamp(56px,8vw,104px)}
+.pair{display:grid;grid-template-columns:1fr 1.7fr;gap:28px 60px;align-items:center}.pair+.pair{margin-top:clamp(56px,8vw,100px)}.pair p{margin-top:16px;color:#e2f2ef}.pair img{border-radius:16px;box-shadow:0 26px 50px -20px #021a22;width:100%;height:auto}.flip{grid-template-columns:1.5fr 1fr}.flip>div{order:2}
+.scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}.scenes figure{margin:0}.scenes img{width:100%;border-radius:12px}.scenes figcaption{margin-top:9px;font-weight:600}
+@media(max-width:820px){.pair{grid-template-columns:1fr}.flip>div{order:0}.scenes{grid-template-columns:1fr 1fr}}
+</style>
+<main class="deep">
+<section class="wrap">
+  <div class="pair"><div><h2>Windows that snap into place</h2><p>Drag a window to an edge or corner and it fills that half or quarter. Spread your work over four desktops, and find it all where you left it in the next tab.</p><p>Press Ctrl K to jump to any app or file, or just to do a sum.</p></div><img src="img/windows.webp" width="1280" height="780" loading="lazy" alt="A spreadsheet, a calendar and a drum machine snapped side by side"></div>
+  <div class="pair flip"><div><h2>Turn any website into an app</h2><p>Give it a name and a colour, and it sits in the dock beside everything else. Take out the built-in apps you never use.</p><p>Your files, notes and settings stay in your browser, on your computer. One button saves a backup of the lot.</p></div><img src="img/shelf.webp" width="820" height="580" loading="lazy" alt="The Shelf, listing three added websites above the built-in apps"></div>
+</section>
+<section class="wrap">
+  <h2>A wallpaper that keeps time</h2>
+  <p style="margin-top:16px">On Tide, the sky follows the hour and the water rises and falls twice a day. There are three more scenes, or use your own photo.</p>
+  <div class="scenes"><figure><img src="img/tide.webp" width="960" height="600" loading="lazy" alt="Dusk over the sea with the time half under water"><figcaption>Tide</figcaption></figure><figure><img src="img/kelp.webp" width="960" height="600" loading="lazy" alt="A swaying kelp forest"><figcaption>Kelp</figcaption></figure><figure><img src="img/dunes.webp" width="960" height="600" loading="lazy" alt="Warm sand dunes"><figcaption>Dunes</figcaption></figure><figure><img src="img/night.webp" width="960" height="600" loading="lazy" alt="Northern lights over dark hills"><figcaption>Night</figcaption></figure></div>
+</section>
+<style>
+.apps{display:grid;gap:26px;margin-top:34px}.apps>div{display:grid;grid-template-columns:110px 1fr;gap:16px;align-items:baseline}.apps h3{font-size:22px}.apps p{display:flex;flex-wrap:wrap;gap:8px;max-width:none}
+.apps p>*{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:4px 16px 4px 6px;border-radius:15px;background:#ffffff14;font-weight:550;font-size:16px}.apps button:not(:disabled):hover{background:#ffffff30}.apps button:disabled{cursor:default}.apps span{background:none;box-shadow:inset 0 0 0 1.5px #ffffff40}
+.apps i{width:34px;height:34px;background:var(--c);display:grid;place-items:center;border-radius:46% 54% 50% 50%/48% 44% 56% 52%;color:#fff;flex:none}
+@media(max-width:640px){.apps>div{grid-template-columns:1fr;gap:10px}}
+</style>
+<section class="wrap" id="apps">
+  <h2>42 apps, already inside</h2>
+  <p style="margin-top:16px" id="apphint">The outlined ones work with your browser itself, so they need the real extension.</p>
+  <div class="apps">
+<div><h3>System</h3><p><button data-open="files" title="Folders, uploads, search and trash"><i style="--c:#1b5f7d" data-i="folder-open"></i>Files</button>
+<button data-open="settings" title="Look, dock, permissions and backups"><i style="--c:#46626b" data-i="sliders-horizontal"></i>Settings</button>
+<button data-open="shelf" title="Add, remove and make your own apps"><i style="--c:#d9405f" data-i="layout-grid"></i>Shelf</button>
+<button data-open="activity" title="Open windows, processor, memory and storage"><i style="--c:#1f7a63" data-i="activity"></i>Activity</button>
+<button data-open="terminal" title="Type commands to move files and open apps"><i style="--c:#46626b" data-i="square-terminal"></i>Terminal</button>
+<button data-open="guide" title="Shortcuts and how things work"><i style="--c:#d9405f" data-i="life-buoy"></i>Guide</button></p></div>
+<div><h3>Web</h3><p><span title="Tabs and pages inside a window"><i style="--c:#1b5f7d" data-i="compass"></i>Browser</span>
+<span title="Find, close and tidy every open Chrome tab"><i style="--c:#6a4c9c" data-i="panels-top-left"></i>Tabs</span>
+<span title="Your Chrome bookmarks, searchable"><i style="--c:#d9405f" data-i="bookmark"></i>Bookmarks</span>
+<span title="Where you have been, by day"><i style="--c:#b5791f" data-i="history"></i>History</span>
+<span title="Everything Chrome has downloaded"><i style="--c:#1f7a63" data-i="download"></i>Downloads</span>
+<span title="Seven-day forecast for any town"><i style="--c:#1b5f7d" data-i="cloud-sun"></i>Weather</span>
+<span title="Search OpenStreetMap"><i style="--c:#5c7a23" data-i="map"></i>Maps</span></p></div>
+<div><h3>Work</h3><p><button data-open="writer" title="Documents with headings, lists and images"><i style="--c:#1b5f7d" data-i="pen-line"></i>Writer</button>
+<button data-open="notes" title="Quick notes you can stick to the desktop"><i style="--c:#b5791f" data-i="sticky-note"></i>Notes</button>
+<button data-open="tasks" title="Boards with cards you drag between columns"><i style="--c:#d9405f" data-i="square-kanban"></i>Tasks</button>
+<button data-open="calendar" title="Month view with reminders"><i style="--c:#6a4c9c" data-i="calendar-days"></i>Calendar</button>
+<button data-open="sheet" title="Spreadsheet with formulas and CSV"><i style="--c:#1f7a63" data-i="table"></i>Sheet</button>
+<button data-open="code" title="Edit any text file and run HTML live"><i style="--c:#46626b" data-i="code-xml"></i>Code</button>
+<button data-open="focus" title="Work sessions with generated sea sounds"><i style="--c:#1f7a63" data-i="hourglass"></i>Focus</button></p></div>
+<div><h3>Tools</h3><p><button data-open="clock" title="World clock, alarms, timer and stopwatch"><i style="--c:#b4532a" data-i="alarm-clock"></i>Clock</button>
+<button data-open="calculator" title="Type whole sums, keep a history"><i style="--c:#b4532a" data-i="calculator"></i>Calculator</button>
+<button data-open="converter" title="Length, weight, data, cooking and more"><i style="--c:#5c7a23" data-i="arrow-left-right"></i>Converter</button>
+<button data-open="passwords" title="Strong passwords and passphrases, never stored"><i style="--c:#46626b" data-i="key-round"></i>Password Maker</button>
+<button data-open="snippets" title="Text you paste often, one click to copy"><i style="--c:#b5791f" data-i="clipboard-list"></i>Snippets</button>
+<button data-open="toolbox" title="Count, clean, format, encode and compare text"><i style="--c:#5c7a23" data-i="wrench"></i>Text Toolbox</button>
+<button data-open="qr" title="QR codes for links, text and Wi-Fi"><i style="--c:#46626b" data-i="qr-code"></i>QR Maker</button>
+<button data-open="resizer" title="Resize and convert images in bulk"><i style="--c:#1f7a63" data-i="scaling"></i>Image Resizer</button></p></div>
+<div><h3>Create</h3><p><button data-open="paint" title="Layers, brushes, shapes and fill"><i style="--c:#d9405f" data-i="brush"></i>Paint</button>
+<button data-open="pixel" title="Pixel art with animation frames"><i style="--c:#6a4c9c" data-i="grid-3x3"></i>Pixel</button>
+<button data-open="photos" title="View, crop, rotate and filter"><i style="--c:#b5791f" data-i="image"></i>Photos</button>
+<button data-open="music" title="Plays the audio in your files"><i style="--c:#6a4c9c" data-i="disc-3"></i>Music</button>
+<button data-open="beats" title="Sixteen-step drum and bass machine"><i style="--c:#b4532a" data-i="drum"></i>Beats</button>
+<button data-open="piano" title="Play and record with your keyboard"><i style="--c:#46626b" data-i="piano"></i>Piano</button>
+<span title="Record screen, camera or voice"><i style="--c:#d9405f" data-i="video"></i>Capture</span>
+<button data-open="palette" title="Pick colours, build schemes, check contrast"><i style="--c:#6a4c9c" data-i="palette"></i>Palette</button></p></div>
+<div><h3>Play</h3><p><button data-open="solitaire" title="Klondike, with undo"><i style="--c:#1f7a63" data-i="spade"></i>Solitaire</button>
+<button data-open="chess" title="Against the computer or a friend"><i style="--c:#46626b" data-i="crown"></i>Chess</button>
+<button data-open="sudoku" title="Fresh puzzles at three levels"><i style="--c:#1b5f7d" data-i="hash"></i>Sudoku</button>
+<button data-open="urchins" title="Clear the sand without stepping on a spine"><i style="--c:#6a4c9c" data-i="sparkles"></i>Urchins</button>
+<button data-open="eel" title="Eat, grow, and mind the drifting rocks"><i style="--c:#5c7a23" data-i="worm"></i>Eel</button>
+<button data-open="reversi" title="Flip the board against the computer"><i style="--c:#b4532a" data-i="circle-dot"></i>Reversi</button></p></div>
+  </div>
+</section>
+<style>
+#install ol{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:28px}#install li{display:grid;gap:8px;align-content:start;counter-increment:s}#install li::before{content:counter(s);font:780 54px/1 Brico,sans-serif;color:var(--sand)}#install h3{font-size:21px;line-height:1.2}#install li p{color:#d5eae7}
+code{background:#ffffff1f;border-radius:6px;padding:2px 7px;font-size:.92em;overflow-wrap:anywhere}.copy{text-decoration:underline;text-underline-offset:3px;min-height:44px;font-weight:600}
+@media(max-width:900px){#install ol{grid-template-columns:1fr 1fr}}@media(max-width:480px){#install ol{grid-template-columns:1fr}}
+</style>
+<section class="wrap" id="install">
+  <h2>Install it in Chrome today</h2>
+  <p style="margin-top:16px">Until the store listings are ready, you add it by hand. It takes four steps on a computer.</p>
+  <ol>
+    <li><h3>Download and unzip</h3><p>Put the folder somewhere permanent. Chrome runs Rockpool from there.</p></li>
+    <li><h3>Open your extensions</h3><p>Paste <code>chrome://extensions</code> into the address bar. <button class="copy" id="copy">Copy it</button></p></li>
+    <li><h3>Turn on Developer mode</h3><p>The switch is at the top right of that page.</p></li>
+    <li><h3>Press Load unpacked</h3><p>Choose the folder with <code>manifest.json</code> in it, then open a new tab. If Chrome asks, choose Keep it.</p></li>
+  </ol>
+</section>
+</main>
+<style>
+footer{position:relative;background:#0a2c38;padding-top:20px}.last{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;justify-content:space-between;padding-bottom:40px}.bed{display:block;width:100%;height:clamp(150px,20vw,270px)}.foot{background:#d8bb80;color:var(--ink);padding-block:4px 24px;font-size:15px}.foot .wrap{display:flex;flex-wrap:wrap;gap:4px 28px}.foot a{min-height:44px;display:flex;align-items:center}.foot span{margin-right:auto;display:flex;align-items:center}
+</style>
+<footer>
+  <div class="wrap last"><h2>Dip a toe in</h2><div class="gets"><a class="get" data-download href="https://github.com/treatwashere/betterbrowos/archive/refs/heads/main.zip"><i data-i="download"></i>Download</a><span class="soon">Chrome Web Store<small>Coming soon</small></span><span class="soon">Edge Add-ons<small>Coming soon</small></span></div></div>
+  <svg class="bed" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="none" stroke-linecap="round" stroke-width="13"><path stroke="#1b6a63" d="M120 240C90 190 150 150 115 95S140 40 120 10M160 240C190 200 150 170 175 120"/><path stroke="#14544f" d="M1050 240C1090 190 1030 150 1068 90S1040 40 1062 18M1100 240C1080 200 1120 180 1104 130M1010 240C990 215 1015 195 1002 165"/></g>
+    <path fill="#16414d" d="M250 240c0-70 60-104 122-96s96 42 96 96z"/><path fill="#235a66" d="M262 214c8-42 52-66 104-60 30 4 52 14 66 30-50-14-116-10-170 30z"/><path fill="#16414d" d="M800 240c4-44 40-66 84-62s70 26 74 62z"/><path fill="#235a66" d="M812 222c10-26 38-38 70-34 20 2 36 10 46 20-38-8-78-6-116 14z"/>
+    <path fill="#d8bb80" d="M0 206q150-26 300-6t300 2 300-2 300 4v40H0z"/><path fill="#e9d09a" d="M0 206q150-26 300-6t300 2 300-2 300 4v9q-150-22-300-4t-300 0-300 2-300 6z"/>
+    <g transform="translate(600 168)"><path d="M-46 16l-26 16M-44 24l-16 20M46 16l26 16M44 24l16 20" stroke="#a82747" stroke-width="7" stroke-linecap="round"/><path d="M-40 4c-20-6-28-20-26-34M40 4c20-6 28-20 26-34" fill="none" stroke="#c92f54" stroke-width="8" stroke-linecap="round"/><path fill="#d9405f" d="M-78-50c14-4 26 4 24 16s-18 14-26 6l12-8zM78-50c-14-4-26 4-24 16s18 14 26 6l-12-8z"/><path stroke="#c92f54" stroke-width="5" d="M-14-14v-18M14-14v-18"/><ellipse cy="12" rx="50" ry="30" fill="#d9405f"/><path fill="#b32447" d="M-49 18c10 32 88 32 98 0-22 14-76 14-98 0z"/><ellipse cx="-16" cy="-2" rx="16" ry="6" fill="#f08d73"/><circle cx="-14" cy="-34" r="7" fill="#fff"/><circle cx="14" cy="-34" r="7" fill="#fff"/><circle cx="-12" cy="-34" r="3.4" fill="#0c2b35"/><circle cx="16" cy="-34" r="3.4" fill="#0c2b35"/></g>
+  </svg>
+  <div class="foot"><div class="wrap"><span>Made by treatwashere</span><a href="https://github.com/treatwashere/betterbrowos">Source code</a><a href="https://github.com/treatwashere/betterbrowos/issues">Report a problem</a></div></div>
+</footer>
+
+<script type="module">
+// ===== PUT YOUR DOWNLOAD LINK HERE. Every Download button uses it. =====
+const DOWNLOAD_LINK = 'https://github.com/treatwashere/betterbrowos/archive/refs/heads/main.zip';
+
+for (const a of document.querySelectorAll('[data-download]')) a.href = DOWNLOAD_LINK;
+
+// The preview is Rockpool itself, running from the demo folder. Phones keep the picture.
+const box = document.getElementById('try'), stage = box.querySelector('.stage'), note = document.getElementById('note'), apps = document.querySelectorAll('[data-open]');
+apps.forEach(b => { b.disabled = true; });
+let frame;
+function fit() { const w = Math.max(1040, stage.clientWidth), k = stage.clientWidth / w; frame.style.width = w + 'px'; frame.style.height = stage.clientHeight / k + 'px'; frame.style.transform = `scale(${k})`; }
+if (matchMedia('(min-width: 640px)').matches) {
+  frame = document.createElement('iframe'); frame.title = 'Live Rockpool preview'; frame.src = 'demo/index.html';
+  stage.append(frame); fit(); new ResizeObserver(fit).observe(stage);
+  addEventListener('message', e => {
+    if (e.source !== frame.contentWindow || e.data?.rockpool !== 'ready') return;
+    box.classList.add('live'); note.textContent = 'This is live. Click around.';
+    document.getElementById('apphint').textContent = 'Pick one to open it in the preview above. The outlined ones work with your browser itself, so they need the real extension.';
+    apps.forEach(b => { b.disabled = false; });
+  });
+  apps.forEach(b => b.addEventListener('click', () => { frame.contentWindow.postMessage({ open: b.dataset.open }, '*'); box.scrollIntoView({ block: 'center' }); }));
+} else note.textContent = 'Try it live on a computer';
+
+document.getElementById('copy').addEventListener('click', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText('chrome://extensions'); b.textContent = 'Copied'; } catch { b.textContent = 'Select it and copy'; } });
+
+const { default: icons } = await import('./demo/js/core/icons.js');
+for (const i of document.querySelectorAll('[data-i]')) i.innerHTML = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">${icons[i.dataset.i]}</svg>`;
+</script>
+</body>
+</html>
