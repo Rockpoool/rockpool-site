@@ -9,7 +9,7 @@ wall.setCovered(() => wm.wins.some(w => w.snap === 'max' && !w.min && w.desk ===
 wall.start();
 const first = await fs.init();
 if (first) {
-  await fs.create('desktop', 'Welcome', `Welcome to Rockpool.
+  await fs.create('desktop', 'Welcome.txt', `Welcome to Rockpool.
 
 Press Ctrl K to find any app, file or website.
 Drag files from your computer straight onto the desktop.
