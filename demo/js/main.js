@@ -2,34 +2,55 @@ import * as fs from './core/fs.js';
 import * as wm from './core/wm.js';
 import * as shell from './core/shell.js';
 import * as wall from './core/wallpaper.js';
+import * as widgets from './core/widgets.js';
+import * as routines from './core/routines.js';
+import * as extras from './core/extras.js';
+import { setup } from './core/setup.js';
+import { signIn, lock, signOut } from './core/login.js';
+import { unlocked, setUnlocked } from './core/people.js';
 import { fillIcons } from './core/sites.js';
-import { settings, set, saveSettings } from './core/db.js';
+import { adoptAlarms } from './core/ext.js';
+import { sayAdded } from './core/savecode.js';
+import { set, settings, bus, saveSettings, emit } from './core/db.js';
 
-wall.setCovered(() => wm.wins.some(w => w.snap === 'max' && !w.min && w.desk === wm.state.desk));
-wall.start();
-const first = await fs.init();
+const html = document.documentElement;
+bus.addEventListener('settings', () => RP.dress(settings)); // first, so every other listener sees the new look
+wall.setCovered(() => html.dataset.state === 'on' && !html.classList.contains('asleep') && wm.wins.some(w => w.snap === 'max' && !w.min && w.desk === wm.state.desk));
+wall.start(); extras.night();
+globalThis.rockpool = { wm, fs, shell, widgets, settings, saveSettings, lock, signOut };
+
+let fresh = false;
+// A Rockpool 1 desktop with no settings saved still has its files. Find them before offering setup.
+if (RP.setup && !localStorage.getItem('rpp:users') && !localStorage.getItem('rpp:moved') && (await indexedDB.databases?.() || []).some(d => d.name === 'rockpool')) { localStorage.removeItem('rpp:draft'); localStorage.setItem('rp:begun', '1'); location.reload(); await new Promise(() => {}); }
+const grown = localStorage.getItem('rpp:came-from-1'); // just updated from Rockpool 1: straight in, nothing to fill in
+if (grown) { localStorage.removeItem('rpp:came-from-1'); await setUnlocked(RP.uid); }
+if (RP.setup) { await fs.init(); await setup(); fresh = true; }
+else if (RP.uid === 'guest' ? await unlocked() !== 'guest' : await unlocked() !== RP.uid) { await signIn(); fresh = true; }
+else await setUnlocked(RP.uid);
+html.dataset.state = 'on';
+
+await fs.init();
+const first = !RP.store.getItem('begun');
 if (first) {
-  await fs.create('desktop', 'Welcome.txt', `Welcome to Rockpool.
+  RP.store.setItem('begun', '1');
+  if (!(await fs.list('desktop')).length) await fs.create('desktop', 'Welcome.txt', `Welcome to Rockpool, ${settings.name || 'friend'}.
 
-Press Ctrl K to find any app, file or website.
-Drag files from your computer straight onto the desktop.
-Drag a window to a screen edge to snap it.
-Alt 1 to Alt 4 switch between four desktops.
+Press Ctrl K to find anything, do a sum, or type "note buy milk".
+Alt Q shows every window and all four desktops.
+Alt L locks the screen. Your picture in the dock has sleep and switching too.
+Rest on a window's maximise button for more layouts.
+Press Space on a file for a quick look.
+Right-click the desktop to add widgets.
 
 Everything you make is stored in this browser on this computer.
-Settings has a backup button. Use it before you clear Chrome's or Edge's data or remove Rockpool.
+Settings has a save code with everything in it. Copy it before you remove Rockpool or clear your browser's data.
 `, 'text/plain');
-  await set('notes', [{ id: fs.uid(), text: 'Double-click me to edit.\nDrag me anywhere.', color: '#f3dc8f', pinned: true, at: Date.now() }]);
 }
-// Version 1.0 shipped with an example spreadsheet. Bin it once, but only if it was never edited.
-if (!localStorage.getItem('rp:no-sample')) {
-  const sample = JSON.stringify({ cells: { A1: 'Item', B1: 'Budget', C1: 'Spent', D1: 'Left', A2: 'Food', B2: '320', C2: '214.5', D2: '=B2-C2', A3: 'Travel', B3: '90', C3: '61', D3: '=B3-C3', A4: 'Fun', B4: '120', C4: '140', D4: '=B4-C4', A6: 'Total', B6: '=SUM(B2:B4)', C6: '=SUM(C2:C4)', D6: '=B6-C6' } });
-  for (const n of await fs.list('documents')) if (n.name === 'Household budget.sheet' && await n.blob.text() === sample) await fs.trash(n.id);
-  localStorage.setItem('rp:no-sample', '1');
-}
-shell.start();
+shell.start(); widgets.start(); routines.start(); extras.start();
 fillIcons();
 await wm.restore();
+if (fresh) { emit('sound', 'sign'); routines.signedIn(); }
 await rpDemo.seed({ wm, fs, set, first });
-globalThis.rockpool = { wm, fs, shell, settings, saveSettings };
-document.documentElement.dataset.ready = '1';
+html.dataset.ready = '1';
+sayAdded();
+if (grown) { await adoptAlarms(); for (const w of wm.wins.filter(w => w.app.id === 'guide')) await wm.close(w, true); wm.launch('guide', { grown: true }); }

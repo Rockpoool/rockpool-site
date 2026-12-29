@@ -4,6 +4,9 @@ import * as fs from './fs.js';
 import * as wm from './wm.js';
 import { APPS, installed, find, setPinned, onDesk, setOnDesk, CATS } from './registry.js';
 import { evaluate, nice } from './expr.js';
+import { commands, powerMenu, clips, symbols, peek } from './extras.js';
+import { lock } from './login.js';
+import { me, face } from './people.js';
 
 const dock = document.getElementById('dock'), desk = document.getElementById('desk'), layer = document.getElementById('layer');
 export const time = (d = new Date(), o = {}) => d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: !settings.clock24, ...o });
@@ -42,12 +45,14 @@ function drawDock() {
     }, wm.glyph(app, 40));
   };
   const used = new Set(wm.wins.map(w => w.desk));
+  const you = me();
   clockEl = h('button', { class: 'dock-clock', title: 'Date, notices and quick settings', onclick: togglePanel });
   dock.replaceChildren(
     h('button', { class: 'dock-find', title: 'Find anything (Ctrl K)', 'aria-label': 'Find anything', onclick: () => finder() }, icon('search', 20)),
     h('div', { class: 'dock-apps' }, pins.map(item), run.length ? h('hr') : null, run.map(item)),
-    h('div', { class: 'desks', role: 'group', 'aria-label': 'Desktops' }, [0, 1, 2, 3].map(n => h('button', { class: (n === wm.state.desk ? 'on ' : '') + (used.has(n) ? 'used' : ''), title: `Desktop ${n + 1} (Alt ${n + 1})`, 'aria-label': `Desktop ${n + 1}`, onclick: () => wm.goDesk(n), ondragover: e => e.preventDefault() }))),
-    clockEl);
+    h('button', { class: 'dock-over', title: 'Overview (Alt Q)', 'aria-label': 'Overview', onclick: () => wm.overview() }, icon('layout-dashboard', 17)),
+    h('div', { class: 'desks', role: 'group', 'aria-label': 'Desktops' }, [0, 1, 2, 3].map(n => h('button', { class: (n === wm.state.desk ? 'on ' : '') + (used.has(n) ? 'used' : ''), title: `${settings.deskNames[n] || 'Desktop ' + (n + 1)} (Alt ${n + 1})`, 'aria-label': `Desktop ${n + 1}`, onclick: () => wm.goDesk(n), ondragover: e => e.preventDefault() }))),
+    clockEl, you && h('button', { class: 'dock-me', title: you.name + ': lock, sleep, switch', 'aria-label': 'Account and power', onclick: powerMenu }, face(you, 34)));
   tick();
 }
 export const appMenu = (app, ws = wm.wins.filter(w => w.app.id === app.id)) => [
@@ -63,7 +68,7 @@ function tick() {
 
 // ---------- Side panel: date, notices, quick settings ----------
 const notices = [];
-export function notice(title, body) { notices.unshift({ title, body, at: new Date() }); tick(); toast(title + (body ? `: ${body}` : ''), { ms: 9000 }); chime(); }
+export function notice(title, body) { notices.unshift({ title, body, at: new Date() }); tick(); if (settings.quiet) return; toast(title + (body ? `: ${body}` : ''), { ms: 9000 }); chime(); }
 export function chime() {
   try { const a = new AudioContext(); [659, 880, 1109].forEach((f, i) => { const o = a.createOscillator(), v = a.createGain(), t = a.currentTime + i * .16; o.frequency.value = f; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.18, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(v).connect(a.destination); o.start(t); o.stop(t + 1); }); setTimeout(() => a.close(), 2000); } catch {}
 }
@@ -76,7 +81,7 @@ async function togglePanel() {
     h('h2', {}, today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })),
     ev.length ? h('ul', { class: 'agenda' }, ev.map(e => h('li', { style: { '--c': e.color } }, h('b', {}, e.time || 'All day'), e.title))) : h('p', { class: 'dim' }, 'Nothing in your calendar today.'),
     h('div', { class: 'quicks' }, quick(dark ? 'moon' : 'sun', dark ? 'Dark' : 'Light', dark, () => saveSettings({ theme: dark ? 'light' : 'dark' })), quick('waves', 'Moving water', settings.motion, () => saveSettings({ motion: !settings.motion })),
-      quick('expand', 'Full screen', !!document.fullscreenElement, () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()), quick('settings', 'Settings', false, () => wm.launch('settings'))),
+      quick('expand', 'Full screen', !!document.fullscreenElement, () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()), quick('bell-off', 'Do not disturb', settings.quiet, () => saveSettings({ quiet: !settings.quiet })), quick('sunrise', 'Night light', settings.night === 'on', () => saveSettings({ night: settings.night === 'on' ? 'off' : 'on' })), quick('settings', 'Settings', false, () => wm.launch('settings'))),
     h('div', { class: 'row' }, h('b', { class: 'grow' }, 'Notices'), notices.length ? btn('Clear', () => { notices.length = 0; tick(); p.remove(); togglePanel(); }, { kind: 'plain' }) : null),
     notices.length ? h('ul', { class: 'notices' }, notices.slice(0, 20).map(n => h('li', {}, h('b', {}, n.title), n.body && h('span', {}, n.body), h('time', {}, time(n.at))))) : h('p', { class: 'dim' }, 'Alarms and reminders will show here.'));
   layer.append(p);
@@ -84,9 +89,8 @@ async function togglePanel() {
 addEventListener('pointerdown', e => { if (!e.target.closest?.('.panel,.dock-clock')) layer.querySelector('.panel')?.remove(); }, true);
 
 // ---------- Finder: one box for apps, files, tabs, sums and the web ----------
-const ENGINES = { google: ['Google', 'https://www.google.com/search?q='], duckduckgo: ['DuckDuckGo', 'https://duckduckgo.com/?q='], bing: ['Bing', 'https://www.bing.com/search?q='], brave: ['Brave Search', 'https://search.brave.com/search?q='], ecosia: ['Ecosia', 'https://www.ecosia.org/search?q='] };
-export { ENGINES };
-export const searchUrl = q => ENGINES[settings.engine][1] + encodeURIComponent(q);
+// Searches always go to the search engine the person has chosen in their browser. Rockpool never picks one.
+export const webSearch = (text, where = 'CURRENT_TAB') => rpDemo.leave();
 export function toUrl(t) {
   t = t.trim(); if (/^https?:\/\/\S+$/i.test(t)) return t;
   return /^(localhost(:\d+)?|[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,})(:\d+)?([/?#]\S*)?$/i.test(t) ? (t.startsWith('localhost') ? 'http://' : 'https://') + t : null;
@@ -95,7 +99,7 @@ export async function finder(seed = '') {
   if (layer.querySelector('.finder')) return layer.querySelector('.finder').remove();
   const back = document.activeElement; let files = [], tabs = [];
   let hits = [], sel = 0;
-  const box = h('input', { type: 'text', placeholder: 'Find an app or file, do a sum, or search the web', spellcheck: false, 'aria-label': 'Find anything', value: seed, oninput: draw }), out = h('div', { class: 'finder-hits' });
+  const box = h('input', { type: 'text', placeholder: 'Find anything, do a sum, or try “5 miles in km” or “note buy milk”', spellcheck: false, 'aria-label': 'Find anything', value: seed, oninput: draw }), out = h('div', { class: 'finder-hits' });
   const shut = () => { f.remove(); back?.focus?.({ preventScroll: true }); };
   const f = h('div', { class: 'finder', onpointerdown: e => { if (e.target === f) shut(); }, onkeydown: e => {
     if (e.key === 'Escape') shut(); else if (e.key === 'ArrowDown') sel = Math.min(sel + 1, hits.length - 1); else if (e.key === 'ArrowUp') sel = Math.max(sel - 1, 0); else if (e.key === 'Enter') { const x = hits[sel]; if (x) { shut(); x.run(); } } else return;
@@ -112,9 +116,9 @@ export async function finder(seed = '') {
       return mark();
     }
     if (/\d/.test(q) && /[-+*/^%(×÷]/.test(q)) try { const v = nice(evaluate(q)); hits.push({ ic: 'calculator', name: v, sub: 'Copy the answer', run: () => copyText(v) }); } catch {}
-    hits.push(...best(apps, a => a.name, l, 6).map(appHit));
+    hits.push(...commands(q)); hits.unshift(...best(apps, a => a.name, l, 6).map(appHit));
     if (hits.length < 4 && l.length > 2) hits.push(...apps.filter(a => a.desc.toLowerCase().includes(l) && !hits.some(x => x.menu === a)).slice(0, 3).map(appHit));
-    const url = toUrl(q), web = [...(url ? [{ ic: 'globe', name: 'Go to ' + q, sub: 'Opens in this tab', run: () => rpDemo.leave() }] : []), { ic: 'search', name: `Search the web for “${q}”`, sub: ENGINES[settings.engine][0], run: () => rpDemo.leave() }];
+    const url = toUrl(q), web = [...(url ? [{ ic: 'globe', name: 'Go to ' + q, sub: 'Opens in this tab', run: () => rpDemo.leave() }] : []), { ic: 'search', name: `Search the web for “${q}”`, sub: 'With your browser’s search engine', run: () => webSearch(q) }];
     if (url) hits.unshift(...web.splice(0, 1));
     hits.push(...best(files, n => n.name, l, 6).map(n => ({ ic: fs.iconFor(n), name: n.name, sub: n.type === 'dir' ? 'Folder' : fs.bytes(n.size), run: () => openNode(n) })));
     hits.push(...tabs.filter(t => (t.title + t.url).toLowerCase().includes(l)).slice(0, 5).map(t => ({ ic: 'panels-top-left', name: t.title, sub: 'Switch to this tab', run: () => { chrome.tabs.update(t.id, { active: true }); chrome.windows.update(t.windowId, { focused: true }); } })));
@@ -132,7 +136,10 @@ export async function finder(seed = '') {
 let selected = new Set();
 export function nodeMenu(n, sel = [n.id]) {
   return [{ label: 'Open', icon: 'app-window', run: () => openNode(n) },
+    n.type === 'file' && { label: 'Quick look', icon: 'eye', key: 'Space', run: () => peek(n) },
+    { label: fs.ext(n.name) === 'zip' ? 'Open in Archive' : 'Compress to zip', icon: 'folder-archive', run: async () => { if (fs.ext(n.name) === 'zip') return wm.launch('archive', { file: n.id }); const { zipNodes } = await import('../apps/archive.js'); try { const z = await zipNodes(sel); toast(`Made ${z.name}`); } catch (e) { toast(e.message); } } },
     n.type === 'file' && fs.kind(n) !== 'text' && ['doc', 'sheet'].includes(fs.kind(n)) && { label: 'Open in Code', icon: 'code-xml', run: () => wm.launch('code', { file: n.id }, { fresh: true }) },
+    fs.kind(n) === 'image' && { label: 'Draw on it in Markup', icon: 'highlighter', run: () => wm.launch('markup', { file: n.id }, { fresh: true }) },
     fs.kind(n) === 'image' && { label: 'Edit in Paint', icon: 'brush', run: () => wm.launch('paint', { file: n.id }, { fresh: true }) },
     fs.kind(n) === 'image' && { label: 'Use as wallpaper', icon: 'image', run: () => import('./walls.js').then(m => m.addFile(n.blob, n.name)).catch(e => toast(e.message)) },
     n.type === 'file' && { label: 'Save to computer', icon: 'download', run: async () => (await import('./ui.js')).saveToDisk(n.blob, n.name) }, '-',
@@ -147,7 +154,7 @@ export function thumbFor(n, size) {
 export function nodeTile(n, o) {
   return h('button', { class: 'node' + (o.selected?.has(n.id) ? ' sel' : ''), draggable: true, 'data-id': n.id, title: n.name,
     onclick: e => { e.stopPropagation(); o.pick(n, e.ctrlKey || e.metaKey || e.shiftKey); }, ondblclick: () => o.open(n),
-    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); o.open(n); } if (e.key === 'F2' && !fs.PLACES[n.id]) prompt('Rename', n.name, { yes: 'Rename' }).then(v => v && fs.rename(n.id, v)); if (e.key === 'Delete') trashWithUndo(o.selected.has(n.id) ? [...o.selected] : [n.id]); },
+    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); o.open(n); } if (e.key === ' ') { e.preventDefault(); peek(n); } if (e.key === 'F2' && !fs.PLACES[n.id]) prompt('Rename', n.name, { yes: 'Rename' }).then(v => v && fs.rename(n.id, v)); if (e.key === 'Delete') trashWithUndo(o.selected.has(n.id) ? [...o.selected] : [n.id]); },
     oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); if (!o.selected.has(n.id)) o.pick(n); menu(e.clientX, e.clientY, o.menu ? o.menu(n) : nodeMenu(n, [...o.selected])); },
     ondragstart: e => { if (!o.selected.has(n.id)) o.pick(n); e.dataTransfer.setData('rp/nodes', JSON.stringify([...o.selected])); },
     ...(n.type === 'dir' ? dropInto(n.id) : {}) }, thumbFor(n, 26), h('span', { class: 'node-name' }, n.name), o.detail && h('small', {}, n.type === 'dir' ? '' : fs.bytes(n.size)), o.detail && h('small', {}, new Date(n.mtime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })));
@@ -161,13 +168,13 @@ export function dropInto(parent) {
 // Moved icons keep the spot they were given. The rest fill the first free places in columns.
 const TILE = { w: 92, h: 96 }, STEP = { x: 98, y: 102 };
 let grabbed = null; // how far into each dragged icon the pointer was
-const deskArea = () => { const a = wm.area(), d = settings.dock; return settings.autohide ? { x: d === 'left' ? 80 : 0, y: 0, w: innerWidth - (d === 'bottom' ? 0 : 80), h: innerHeight - (d === 'bottom' ? 80 : 0) } : a; };
+const deskArea = () => { const a = wm.area(), d = settings.dock; return settings.autohide ? { x: d === 'left' ? 80 : 0, y: d === 'top' ? 80 : 0, w: innerWidth - (d === 'bottom' || d === 'top' ? 0 : 80), h: innerHeight - (d === 'bottom' || d === 'top' ? 80 : 0) } : a; };
 function layout(ids) {
   const a = deskArea(), free = wm.area(), at = {}, taken = [];
-  for (const id of ids) { const p = settings.deskPos[id]; if (p) taken.push(at[id] = { x: clamp(p.x, free.x, free.x + free.w - TILE.w), y: clamp(p.y, 0, free.h - 70) }); }
+  for (const id of ids) { const p = settings.deskPos[id]; if (p) taken.push(at[id] = { x: clamp(p.x, free.x, free.x + free.w - TILE.w), y: clamp(p.y, free.y, free.y + free.h - 70) }); }
   const rows = Math.max(1, Math.floor((a.h - 26) / STEP.y)); let n = 0;
   for (const id of ids) while (!at[id]) {
-    const p = { x: a.x + 14 + Math.floor(n / rows) * STEP.x, y: 16 + (n % rows) * STEP.y }; n++;
+    const p = { x: a.x + 14 + Math.floor(n / rows) * STEP.x, y: a.y + 16 + (n % rows) * STEP.y }; n++;
     if (n > 600 || !taken.some(t => Math.abs(t.x - p.x) < TILE.w - 12 && Math.abs(t.y - p.y) < TILE.h - 14)) at[id] = p;
   }
   return at;
@@ -200,9 +207,9 @@ const appTile = app => h('button', { class: 'node app-tile', title: app.name, dr
   oncontextmenu: e => { e.preventDefault(); e.stopPropagation(); menu(e.clientX, e.clientY, appMenu(app)); },
   ondragstart: e => e.dataTransfer.setData('rp/app', app.id) }, wm.glyph(app, 46), h('span', { class: 'node-name' }, app.name));
 function sticky(n, i) {
-  const pos = n.pos || { x: innerWidth - 250 - (i % 3) * 226, y: 28 + (i / 3 | 0) * 210 };
+  const pos = n.pos || { x: innerWidth - 250 - (i % 3) * 226, y: deskArea().y + 28 + (i / 3 | 0) * 210 };
   const save = async patch => { const all = await get('notes', []), m = all.find(x => x.id === n.id); if (m) { Object.assign(m, patch); await set('notes', all); } };
-  const el = h('article', { class: 'sticky', style: { '--c': n.color || '#f3dc8f', left: clamp(pos.x, 0, innerWidth - 60) + 'px', top: clamp(pos.y, 0, innerHeight - 40) + 'px' }, ondblclick: () => wm.launch('notes', { note: n.id }),
+  const el = h('article', { class: 'sticky', style: { '--c': n.color || '#f3dc8f', left: clamp(pos.x, 0, innerWidth - 60) + 'px', top: clamp(pos.y, wm.area().y, innerHeight - 40) + 'px' }, ondblclick: () => wm.launch('notes', { note: n.id }),
     onpointerdown: e => { if (e.button || e.target.closest('button')) return; const x = e.clientX - el.offsetLeft, y = e.clientY - el.offsetTop, mv = m => { el.style.left = m.clientX - x + 'px'; el.style.top = m.clientY - y + 'px'; }, up = m => { removeEventListener('pointermove', mv); if (Math.abs(m.clientX - e.clientX) + Math.abs(m.clientY - e.clientY) > 4) save({ pos: { x: el.offsetLeft, y: el.offsetTop } }); }; addEventListener('pointermove', mv); addEventListener('pointerup', up, { once: true }); } },
     ibtn('pin-off', 'Take off the desktop', () => save({ pinned: false }), { size: 14 }), h('p', {}, n.text));
   return el;
@@ -232,7 +239,7 @@ export function start() {
   autohide();
   desk.addEventListener('click', e => { if (!e.target.closest('.node')) { selected.clear(); desk.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); } });
   desk.addEventListener('dblclick', e => { if (!e.target.closest('.node,.sticky')) finder(); });
-  desk.addEventListener('contextmenu', e => { if (e.target.closest('.sticky')) return; e.preventDefault(); menu(e.clientX, e.clientY, [{ label: 'Show or hide windows', icon: 'layers', key: 'Alt D', run: wm.showDesktop }, { label: 'Tidy up icons', icon: 'layout-grid', disabled: !Object.keys(settings.deskPos).length, run: tidy }, { label: 'Change wallpaper', icon: 'image', run: () => wm.launch('settings', { page: 'look' }) }]); });
+  desk.addEventListener('contextmenu', e => { if (e.target.closest('.sticky')) return; e.preventDefault(); menu(e.clientX, e.clientY, [{ label: 'Show or hide windows', icon: 'layers', key: 'Alt D', run: wm.showDesktop }, { label: 'Tidy up icons', icon: 'layout-grid', disabled: !Object.keys(settings.deskPos).length, run: tidy }, { label: 'Add widgets', icon: 'layout-dashboard', run: () => wm.launch('widgets') }, { label: 'Change wallpaper', icon: 'image', run: () => wm.launch('settings', { page: 'look' }) }]); });
   const isApp = e => e.dataTransfer.types.includes('rp/app');
   const has = (e, t) => e.dataTransfer.types.includes(t);
   desk.addEventListener('dragstart', e => {
@@ -255,17 +262,17 @@ export function start() {
   dock.addEventListener('drop', e => { const id = !e.defaultPrevented && isApp(e) && e.dataTransfer.getData('rp/app'); if (id && find(id)) { e.preventDefault(); setPinned(id, true); } });
   bus.addEventListener('settings', e => { const p = e.detail || {}; if (!Object.keys(p).length || p.deskApps || p.deskPos || p.webapps || p.hidden || 'dock' in p || 'autohide' in p || 'wall' in p || 'bigClock' in p || 'showDate' in p) requestAnimationFrame(drawDesk); });
   bus.addEventListener('wins', drawDock); bus.addEventListener('fs', drawDesk); bus.addEventListener('kv', e => { if (e.detail.key === 'notes') drawDesk(); });
-  bus.addEventListener('settings', () => { const d = document.documentElement; d.dataset.theme = settings.theme === 'dark' || settings.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; d.dataset.dock = settings.dock; d.toggleAttribute('data-autohide', settings.autohide); d.style.setProperty('--accent', settings.accent); drawDock(); requestAnimationFrame(wm.refresh); });
+  bus.addEventListener('settings', () => { drawDock(); requestAnimationFrame(wm.refresh); });
   drawDock(); drawDesk(); setInterval(tick, 5000);
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.code === 'KeyK') { e.preventDefault(); return finder(); }
-    if (!e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
+    if (!e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]') || document.documentElement.dataset.state !== 'on') return;
     const w = wm.state.active, S = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'max' }[e.code];
     if (/^Digit[1-4]$/.test(e.code)) { const n = +e.code[5] - 1; e.shiftKey && w ? wm.sendTo(w, n) : wm.goDesk(n); }
     else if (S) { if (w) wm.snap(w, S); } else if (e.code === 'ArrowDown') { if (w) w.snap ? wm.snap(w, w.snap) : wm.minimize(w); }
-    else if (e.code === 'KeyW') { if (w) wm.close(w); } else if (e.code === 'KeyD') wm.showDesktop(); else if (e.code === 'Backquote') wm.cycle(e.shiftKey); else return;
+    else if (e.code === 'KeyW') { if (w) wm.close(w); } else if (e.code === 'KeyD') wm.showDesktop(); else if (e.code === 'KeyQ') wm.overview(); else if (e.code === 'KeyT') { if (w) wm.keepOnTop(w); } else if (e.code === 'KeyL') { if (me()?.id !== 'guest') lock(); } else if (e.code === 'KeyV') clips(); else if (e.code === 'KeyS') symbols(); else if (e.code === 'Backquote') wm.cycle(e.shiftKey); else return;
     e.preventDefault();
   });
   addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); }); addEventListener('drop', e => { if (e.dataTransfer?.files.length) e.preventDefault(); });
-  globalThis.chrome?.runtime?.onMessage?.addListener(m => { if (m.type === 'ring' && !document.hidden) notice(m.info.title, m.info.body); });
+  globalThis.chrome?.runtime?.onMessage?.addListener(m => { if (m.type === 'ring' && m.info.uid === RP.uid && !document.hidden && document.documentElement.dataset.state === 'on') notice(m.info.title, m.info.body); });
 }

@@ -4,7 +4,7 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const PLACES = { desktop: 'Desktop', documents: 'Documents', pictures: 'Pictures', music: 'Music', downloads: 'Downloads' };
 const changed = () => broadcast('fs', {});
 
-const TYPES = { txt: 'text/plain', md: 'text/markdown', html: 'text/html', htm: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', csv: 'text/csv', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', doc: 'text/html', sheet: 'application/json' };
+const TYPES = { txt: 'text/plain', md: 'text/markdown', html: 'text/html', htm: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', csv: 'text/csv', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', zip: 'application/zip', vcf: 'text/vcard', doc: 'text/html', sheet: 'application/json' };
 export const ext = n => (n.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
 export const mimeOf = n => TYPES[ext(n)] || 'application/octet-stream';
 export function kind(n) {
@@ -20,7 +20,7 @@ export function kind(n) {
   return 'other';
 }
 export const iconFor = n => ({ folder: 'folder', doc: 'file-text', sheet: 'table', image: 'image', audio: 'music', video: 'film', text: 'file-code', pdf: 'file-text' })[kind(n)] || 'file';
-export const appFor = n => ({ doc: 'writer', sheet: 'sheet', image: 'photos', audio: 'music', video: 'photos', text: 'code', pdf: 'pdf' })[kind(n)];
+export const appFor = n => ({ doc: 'writer', sheet: 'sheet', image: 'photos', audio: 'music', video: 'photos', text: 'code', pdf: 'pdf' })[kind(n)] || (ext(n.name) === 'zip' ? 'archive' : undefined);
 
 export async function init() {
   if (await kget('fs:ready')) return false;

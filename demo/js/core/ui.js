@@ -38,7 +38,7 @@ export const empty = (ic, title, text, action) => h('div', { class: 'empty' }, i
 
 export function toast(text, o = {}) {
   const t = h('div', { class: 'toast' }, h('span', {}, text), o.action && h('button', { onclick: () => { t.remove(); o.run(); } }, o.action));
-  document.getElementById('toasts').append(t);
+  const all = document.getElementById('toasts'); all.append(t); while (all.children.length > 3) all.firstChild.remove();
   setTimeout(() => t.remove(), o.ms || (o.action ? 7000 : 3200));
 }
 
@@ -83,7 +83,7 @@ export function saveToDisk(blob, name) {
   const a = h('a', { href: URL.createObjectURL(blob), download: name }); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 20000);
 }
-export const copyText = async (t, msg = 'Copied') => { await navigator.clipboard.writeText(t); toast(msg); };
+export const copyText = async (t, msg = 'Copied') => { await navigator.clipboard.writeText(t); import('./db.js').then(m => m.emit('copied', t)); toast(msg); };
 export const debounce = (fn, ms = 350) => { let t; const f = (...a) => { clearTimeout(t); t = setTimeout(() => { t = 0; fn(...a); }, ms); }; f.flush = () => { if (t) { clearTimeout(t); t = 0; fn(); } }; return f; };
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pad = n => String(n).padStart(2, '0');

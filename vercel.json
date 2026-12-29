@@ -1,0 +1,3 @@
+{
+  "redirects": [{ "source": "/plus/:path*", "destination": "/", "permanent": false }]
+}
