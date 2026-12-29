@@ -1,3 +1,6 @@
 {
-  "redirects": [{ "source": "/plus/:path*", "destination": "/", "permanent": false }]
+  "redirects": [
+    { "source": "/plus", "destination": "/", "permanent": false },
+    { "source": "/plus/", "destination": "/", "permanent": false }
+  ]
 }
